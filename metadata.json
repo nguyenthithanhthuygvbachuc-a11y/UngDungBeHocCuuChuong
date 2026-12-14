@@ -1,5 +1,8 @@
 {
-  "name": "Bé học Cửu chương",
-  "description": "Trò chơi giúp học sinh tiểu học ghi nhớ bảng nhân và bảng chia từ 2 đến 9 thông qua các câu hỏi trắc nghiệm vui nhộn và nhiều màu sắc.",
-  "requestFramePermissions": []
+  "name": "Toán Vui Lớp 3 — Sổ Huy Chương",
+  "description": "Ứng dụng luyện tập bảng nhân và bảng chia 2 đến 9 cho học sinh lớp 3 với thưởng sao, âm thanh vui nhộn, huy chương 4 cấp độ Đồng – Bạc – Vàng – Kim Cương, xác nhận đọc bảng qua Zalo từ phụ huynh và Sổ huy chương điện tử cho giáo viên.",
+  "requestFramePermissions": [],
+  "majorCapabilities": [
+    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
+  ]
 }

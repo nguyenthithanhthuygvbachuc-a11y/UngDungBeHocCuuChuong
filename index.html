@@ -1,52 +1,29 @@
-<!DOCTYPE html>
-<html lang="en">
-<head>
+<!doctype html>
+<html lang="vi">
+  <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>Bé học Cửu chương</title>
-    <script src="https://cdn.tailwindcss.com"></script>
-    <style>
-      body {
-        font-family: 'Arial', sans-serif;
-        background-color: #e0f2f7; /* Light blue background */
-      }
-      @keyframes shake {
-        0% { transform: translateX(0); }
-        25% { transform: translateX(-5px); }
-        50% { transform: translateX(5px); }
-        75% { transform: translateX(-5px); }
-        100% { transform: translateX(0); }
-      }
-      .shake {
-        animation: shake 0.3s cubic-bezier(.36,.07,.19,.97) both;
-        transform: translate3d(0, 0, 0);
-        backface-visibility: hidden;
-        perspective: 1000px;
-      }
-      .scroll-container::-webkit-scrollbar {
-        display: none; /* Hide scrollbar for Chrome, Safari, and Opera */
-      }
-
-      .scroll-container {
-        -ms-overflow-style: none; /* Hide scrollbar for IE and Edge */
-        scrollbar-width: none; /* Hide scrollbar for Firefox */
-      }
-    </style>
-<script type="importmap">
-{
-  "imports": {
-    "react/": "https://esm.sh/react@^19.2.3/",
-    "react": "https://esm.sh/react@^19.2.3",
-    "react-dom/": "https://esm.sh/react-dom@^19.2.3/",
-    "@google/genai": "https://esm.sh/@google/genai@^1.37.0",
-    "@vercel/node": "https://esm.sh/@vercel/node@^5.5.23"
-  }
-}
-</script>
-<link rel="stylesheet" href="/index.css">
-</head>
-<body>
+    <title>Toán Vui Lớp 3 — Sổ Huy Chương</title>
+    <meta
+      name="description"
+      content="Ứng dụng luyện tập bảng nhân và bảng chia 2 đến 9 cho học sinh lớp 3 với thưởng sao, âm thanh vui nhộn, huy chương Đồng – Bạc – Vàng – Kim Cương, xác nhận từ phụ huynh qua Zalo và Sổ huy chương điện tử cho giáo viên."
+    />
+    <meta property="og:title" content="Toán Vui Lớp 3 — Sổ Huy Chương" />
+    <meta
+      property="og:description"
+      content="Luyện bảng nhân chia 2–9 ngắn gọn 3–5 phút mỗi ngày, nhận sao thưởng, huy chương 4 cấp độ và Sổ huy chương điện tử kết nối gia đình – nhà trường."
+    />
+    <meta property="og:type" content="website" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:ital,wght@0,400;0,500;0,600;0,700;0,800;1,400&family=Bricolage+Grotesque:wght@600;700;800&family=JetBrains+Mono:wght@500;600;700&display=swap"
+      rel="stylesheet"
+    />
+  </head>
+  <body class="bg-[#F8FAFC] text-slate-900 antialiased selection:bg-sky-200 selection:text-slate-900">
     <div id="root"></div>
-    <script type="module" src="/index.tsx"></script>
-</body>
+    <script type="module" src="/src/main.tsx"></script>
+  </body>
 </html>

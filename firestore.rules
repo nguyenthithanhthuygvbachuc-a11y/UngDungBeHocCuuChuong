@@ -1,0 +1,493 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // 1. Global Safety Net (Default Deny)
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // 2. Hardened Global Primitives
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerifiedUser() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isOwner(uid) {
+      return isSignedIn() && request.auth.uid == uid;
+    }
+
+    function isAdmin() {
+      return isVerifiedUser() && (
+        request.auth.token.email == 'nguyenthithanhthuygvbachuc@gmail.com' ||
+        exists(/databases/$(database)/documents/admins/$(request.auth.uid))
+      );
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function isValidClassCode(code) {
+      return code is string && code.size() >= 2 && code.size() <= 20 && code.matches('^[A-Z0-9_\\-]+$');
+    }
+
+    function isValidSchoolYear(yr) {
+      return yr is string && yr.size() >= 4 && yr.size() <= 20 && yr.matches('^[0-9\\-]+$');
+    }
+
+    function isValidGroupName(g) {
+      return g is string && g in ['Tổ 1', 'Tổ 2', 'Tổ 3', 'Tổ 4'];
+    }
+
+    function isValidMedalTier(m) {
+      return m is string && m in ['none', 'bronze', 'silver', 'gold', 'diamond'];
+    }
+
+    // 3. Entity Validation Blueprints (Anti-Update-Gap)
+
+    function isValidUser(data, userId) {
+      return data.keys().hasAll([
+          'uid', 'displayName', 'role', 'studentId', 'studentName',
+          'groupName', 'parentName', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'uid', 'displayName', 'role', 'studentId', 'studentName',
+          'groupName', 'parentName', 'createdAt', 'updatedAt'
+        ])
+        && data.uid is string && data.uid == userId && isValidId(data.uid)
+        && data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 100
+        && data.role is string && data.role in ['student', 'teacher']
+        && data.studentId is string && isValidId(data.studentId)
+        && data.studentName is string && data.studentName.size() >= 1 && data.studentName.size() <= 80
+        && isValidGroupName(data.groupName)
+        && data.parentName is string && data.parentName.size() <= 80
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidStudent(data, studentId) {
+      return data.keys().hasAll([
+          'studentId', 'ownerUid', 'classCode', 'studentName', 'groupName', 'avatarColor',
+          'totalStars', 'confirmedSessions', 'pendingSessions',
+          'bronzeCount', 'silverCount', 'goldCount', 'diamondCount',
+          'avgAccuracy', 'avgDurationSec', 'weakTables', 'lastPracticeDate',
+          'teacherNote', 'rewardCount', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'studentId', 'ownerUid', 'classCode', 'schoolYear', 'studentName', 'groupName', 'avatarColor',
+          'totalStars', 'confirmedSessions', 'pendingSessions',
+          'bronzeCount', 'silverCount', 'goldCount', 'diamondCount',
+          'avgAccuracy', 'avgDurationSec', 'weakTables', 'lastPracticeDate',
+          'teacherNote', 'rewardCount', 'createdAt', 'updatedAt'
+        ])
+        && data.studentId is string && data.studentId == studentId && isValidId(data.studentId)
+        && data.ownerUid is string && isValidId(data.ownerUid)
+        && isValidClassCode(data.classCode)
+        && (!('schoolYear' in data) || isValidSchoolYear(data.schoolYear))
+        && data.studentName is string && data.studentName.size() >= 1 && data.studentName.size() <= 80
+        && isValidGroupName(data.groupName)
+        && data.avatarColor is string && data.avatarColor.size() >= 3 && data.avatarColor.size() <= 32
+        && data.totalStars is number && data.totalStars >= 0 && data.totalStars <= 100000
+        && data.confirmedSessions is number && data.confirmedSessions >= 0 && data.confirmedSessions <= 5000
+        && data.pendingSessions is number && data.pendingSessions >= 0 && data.pendingSessions <= 5000
+        && data.bronzeCount is number && data.bronzeCount >= 0 && data.bronzeCount <= 5000
+        && data.silverCount is number && data.silverCount >= 0 && data.silverCount <= 5000
+        && data.goldCount is number && data.goldCount >= 0 && data.goldCount <= 5000
+        && data.diamondCount is number && data.diamondCount >= 0 && data.diamondCount <= 5000
+        && data.avgAccuracy is number && data.avgAccuracy >= 0 && data.avgAccuracy <= 100
+        && data.avgDurationSec is number && data.avgDurationSec >= 0 && data.avgDurationSec <= 3600
+        && data.weakTables is list && data.weakTables.size() <= 16
+        && (data.weakTables.size() == 0 || (data.weakTables[0] is string && data.weakTables[0].size() <= 12))
+        && data.lastPracticeDate is string && data.lastPracticeDate.size() <= 32
+        && data.teacherNote is string && data.teacherNote.size() <= 300
+        && data.rewardCount is number && data.rewardCount >= 0 && data.rewardCount <= 1000
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidAssignment(data, assignmentId) {
+      return data.keys().hasAll([
+          'assignmentId', 'classCode', 'title', 'groupTarget', 'operations', 'tables',
+          'questionCount', 'targetSeconds', 'dueDate', 'createdByUid', 'isActive',
+          'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'assignmentId', 'classCode', 'title', 'groupTarget', 'operations', 'tables',
+          'questionCount', 'targetSeconds', 'dueDate', 'createdByUid', 'isActive',
+          'createdAt', 'updatedAt'
+        ])
+        && data.assignmentId is string && data.assignmentId == assignmentId && isValidId(data.assignmentId)
+        && isValidClassCode(data.classCode)
+        && data.title is string && data.title.size() >= 3 && data.title.size() <= 120
+        && data.groupTarget is string && data.groupTarget in ['Cả lớp', 'Tổ 1', 'Tổ 2', 'Tổ 3', 'Tổ 4']
+        && data.operations is list && data.operations.size() >= 1 && data.operations.size() <= 2
+        && data.operations.hasOnly(['mul', 'div'])
+        && data.tables is list && data.tables.size() >= 1 && data.tables.size() <= 8
+        && data.tables.hasOnly([2, 3, 4, 5, 6, 7, 8, 9])
+        && data.questionCount is number && data.questionCount >= 5 && data.questionCount <= 30
+        && data.targetSeconds is number && data.targetSeconds >= 60 && data.targetSeconds <= 600
+        && data.dueDate is string && data.dueDate.size() >= 4 && data.dueDate.size() <= 32
+        && data.createdByUid is string && isValidId(data.createdByUid)
+        && data.isActive is bool
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidSession(data, sessionId) {
+      return data.keys().hasAll([
+          'sessionId', 'studentId', 'ownerUid', 'classCode', 'studentName', 'groupName',
+          'assignmentId', 'assignmentTitle', 'tablesPracticed', 'totalQuestions',
+          'correctAnswers', 'accuracy', 'starsEarned', 'durationSeconds', 'medalTier',
+          'status', 'confirmCode', 'parentConfirmedBy', 'parentFluency', 'parentNote',
+          'weakFacts', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'sessionId', 'studentId', 'ownerUid', 'classCode', 'studentName', 'groupName',
+          'assignmentId', 'assignmentTitle', 'tablesPracticed', 'totalQuestions',
+          'correctAnswers', 'accuracy', 'starsEarned', 'durationSeconds', 'medalTier',
+          'status', 'confirmCode', 'parentConfirmedBy', 'parentFluency', 'parentNote',
+          'weakFacts', 'confirmedAt', 'createdAt', 'updatedAt'
+        ])
+        && data.sessionId is string && data.sessionId == sessionId && isValidId(data.sessionId)
+        && data.studentId is string && isValidId(data.studentId)
+        && data.ownerUid is string && isValidId(data.ownerUid)
+        && isValidClassCode(data.classCode)
+        && data.studentName is string && data.studentName.size() >= 1 && data.studentName.size() <= 80
+        && isValidGroupName(data.groupName)
+        && data.assignmentId is string && isValidId(data.assignmentId)
+        && data.assignmentTitle is string && data.assignmentTitle.size() >= 1 && data.assignmentTitle.size() <= 120
+        && data.tablesPracticed is list && data.tablesPracticed.size() >= 1 && data.tablesPracticed.size() <= 16
+        && data.tablesPracticed[0] is string && data.tablesPracticed[0].size() <= 12
+        && data.totalQuestions is number && data.totalQuestions >= 5 && data.totalQuestions <= 30
+        && data.correctAnswers is number && data.correctAnswers >= 0 && data.correctAnswers <= data.totalQuestions
+        && data.accuracy is number && data.accuracy >= 0 && data.accuracy <= 100
+        && data.starsEarned is number && data.starsEarned >= 0 && data.starsEarned <= 100
+        && data.durationSeconds is number && data.durationSeconds >= 1 && data.durationSeconds <= 3600
+        && isValidMedalTier(data.medalTier)
+        && data.status is string && data.status in ['pending_parent', 'confirmed']
+        && data.confirmCode is string && data.confirmCode.size() >= 6 && data.confirmCode.size() <= 12 && data.confirmCode.matches('^[A-Z0-9]+$')
+        && data.parentConfirmedBy is string && data.parentConfirmedBy.size() <= 80
+        && data.parentFluency is string && data.parentFluency in ['', 'fluent', 'good', 'needs_practice']
+        && data.parentNote is string && data.parentNote.size() <= 300
+        && data.weakFacts is list && data.weakFacts.size() <= 12
+        && (data.weakFacts.size() == 0 || (data.weakFacts[0] is string && data.weakFacts[0].size() <= 32))
+        && (!('confirmedAt' in data) || data.confirmedAt is timestamp)
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidPraise(data, praiseId) {
+      return data.keys().hasAll([
+          'praiseId', 'studentId', 'studentOwnerUid', 'classCode', 'teacherUid',
+          'teacherName', 'badgeType', 'message', 'createdAt'
+        ])
+        && data.keys().hasOnly([
+          'praiseId', 'studentId', 'studentOwnerUid', 'classCode', 'teacherUid',
+          'teacherName', 'badgeType', 'message', 'createdAt'
+        ])
+        && data.praiseId is string && data.praiseId == praiseId && isValidId(data.praiseId)
+        && data.studentId is string && isValidId(data.studentId)
+        && data.studentOwnerUid is string && isValidId(data.studentOwnerUid)
+        && isValidClassCode(data.classCode)
+        && data.teacherUid is string && isValidId(data.teacherUid)
+        && data.teacherName is string && data.teacherName.size() >= 1 && data.teacherName.size() <= 80
+        && data.badgeType is string && data.badgeType in ['star_effort', 'fast_progress', 'needs_support', 'champion']
+        && data.message is string && data.message.size() >= 2 && data.message.size() <= 300
+        && data.createdAt is timestamp;
+    }
+
+    function isValidAdmin(data, userId) {
+      return data.keys().hasAll(['uid', 'createdAt'])
+        && data.keys().hasOnly(['uid', 'createdAt'])
+        && data.uid is string && data.uid == userId && isValidId(data.uid)
+        && data.createdAt is timestamp;
+    }
+
+    function isValidClassSettings(data, classCode) {
+      return data.keys().hasAll(['classCode', 'parentPinEnabled', 'parentPinHash', 'updatedAt'])
+        && data.keys().hasOnly([
+          'classCode', 'classDisplayName', 'classNamesByYear', 'activeSchoolYear', 'currentPeriodName',
+          'parentPinEnabled', 'parentPinHash', 'updatedAt'
+        ])
+        && data.classCode is string && data.classCode == classCode && isValidClassCode(data.classCode)
+        && (!('classDisplayName' in data) || (data.classDisplayName is string && data.classDisplayName.size() >= 1 && data.classDisplayName.size() <= 40))
+        && (!('classNamesByYear' in data) || (data.classNamesByYear is map && data.classNamesByYear.size() <= 30))
+        && (!('activeSchoolYear' in data) || isValidSchoolYear(data.activeSchoolYear))
+        && (!('currentPeriodName' in data) || (data.currentPeriodName is string && data.currentPeriodName.size() >= 1 && data.currentPeriodName.size() <= 60))
+        && data.parentPinEnabled is bool
+        && data.parentPinHash is string && data.parentPinHash.size() == 64 && data.parentPinHash.matches('^[a-f0-9]+$')
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidTeacherSettings(data, classCode) {
+      return data.keys().hasAll(['classCode', 'parentPin', 'updatedAt'])
+        && data.keys().hasOnly(['classCode', 'parentPin', 'updatedAt'])
+        && data.classCode is string && data.classCode == classCode && isValidClassCode(data.classCode)
+        && data.parentPin is string && data.parentPin.size() == 4 && data.parentPin.matches('^[0-9]{4}$')
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidPeriodArchive(data, archiveId) {
+      return data.keys().hasAll([
+          'archiveId', 'classCode', 'classDisplayName', 'schoolYear', 'periodName',
+          'totalStudents', 'totalConfirmedSessions', 'totalMedals', 'totalStars',
+          'standings', 'archivedByUid', 'createdAt'
+        ])
+        && data.keys().hasOnly([
+          'archiveId', 'classCode', 'classDisplayName', 'schoolYear', 'periodName',
+          'totalStudents', 'totalConfirmedSessions', 'totalMedals', 'totalStars',
+          'standings', 'archivedByUid', 'createdAt'
+        ])
+        && data.archiveId is string && data.archiveId == archiveId && isValidId(data.archiveId)
+        && isValidClassCode(data.classCode)
+        && data.classDisplayName is string && data.classDisplayName.size() >= 1 && data.classDisplayName.size() <= 40
+        && isValidSchoolYear(data.schoolYear)
+        && data.periodName is string && data.periodName.size() >= 1 && data.periodName.size() <= 60
+        && data.totalStudents is number && data.totalStudents >= 0 && data.totalStudents <= 500
+        && data.totalConfirmedSessions is number && data.totalConfirmedSessions >= 0 && data.totalConfirmedSessions <= 50000
+        && data.totalMedals is number && data.totalMedals >= 0 && data.totalMedals <= 50000
+        && data.totalStars is number && data.totalStars >= 0 && data.totalStars <= 5000000
+        && data.standings is list && data.standings.size() <= 80
+        && (data.standings.size() == 0 || data.standings[0] is map)
+        && data.archivedByUid is string && isValidId(data.archivedByUid)
+        && data.createdAt is timestamp;
+    }
+
+    // 4. Collection Rules
+
+    // Private teacher/user profiles (strictly owner or teacher admin)
+    match /users/{userId} {
+      allow get: if isSignedIn() && isValidId(userId) && (isOwner(userId) || isAdmin());
+      allow list: if isAdmin();
+      allow create: if isAdmin()
+        && isValidId(userId)
+        && isValidUser(incoming(), userId)
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isAdmin()
+        && isValidId(userId)
+        && isValidUser(incoming(), userId)
+        && incoming().uid == existing().uid
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time;
+      allow delete: if isAdmin() && isValidId(userId);
+    }
+
+    // Class leaderboard & Medal Ledger summary (zero PII; no login required for students/parents/leaderboard)
+    match /students/{studentId} {
+      allow get: if isValidId(studentId)
+        && (existing().classCode == 'LOP3A' || isAdmin());
+      allow list: if existing().classCode == 'LOP3A' || isAdmin();
+      allow create: if isAdmin()
+        && isValidId(studentId)
+        && isValidStudent(incoming(), studentId)
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isValidId(studentId)
+        && isValidStudent(incoming(), studentId)
+        && incoming().studentId == existing().studentId
+        && incoming().ownerUid == existing().ownerUid
+        && incoming().classCode == existing().classCode
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          isAdmin() ||
+          (
+            // Action 1: Student finishes a practice session (+1 pending only)
+            existing().classCode == 'LOP3A'
+            && incoming().pendingSessions == existing().pendingSessions + 1
+            && incoming().diff(existing()).affectedKeys().hasOnly(['pendingSessions', 'lastPracticeDate', 'updatedAt'])
+          ) ||
+          (
+            // Action 2: Parent confirms a session (strict single-session delta bounds)
+            existing().classCode == 'LOP3A'
+            && incoming().teacherNote == existing().teacherNote
+            && incoming().rewardCount == existing().rewardCount
+            && incoming().confirmedSessions == existing().confirmedSessions + 1
+            && incoming().pendingSessions >= 0
+            && incoming().pendingSessions <= existing().pendingSessions
+            && incoming().totalStars >= existing().totalStars
+            && incoming().totalStars <= existing().totalStars + 100
+            && incoming().bronzeCount >= existing().bronzeCount
+            && incoming().bronzeCount <= existing().bronzeCount + 1
+            && incoming().silverCount >= existing().silverCount
+            && incoming().silverCount <= existing().silverCount + 1
+            && incoming().goldCount >= existing().goldCount
+            && incoming().goldCount <= existing().goldCount + 1
+            && incoming().diamondCount >= existing().diamondCount
+            && incoming().diamondCount <= existing().diamondCount + 1
+            && (
+              incoming().bronzeCount + incoming().silverCount + incoming().goldCount + incoming().diamondCount
+            ) <= (
+              existing().bronzeCount + existing().silverCount + existing().goldCount + existing().diamondCount + 1
+            )
+            && incoming().diff(existing()).affectedKeys().hasOnly([
+              'totalStars', 'confirmedSessions', 'pendingSessions',
+              'bronzeCount', 'silverCount', 'goldCount', 'diamondCount',
+              'avgAccuracy', 'avgDurationSec', 'weakTables', 'lastPracticeDate', 'updatedAt'
+            ])
+          )
+        );
+      allow delete: if isAdmin() && isValidId(studentId);
+    }
+
+    // Daily short 3-5 min assignments (public read for class; Teacher Admin write only)
+    match /assignments/{assignmentId} {
+      allow get: if isValidId(assignmentId)
+        && (existing().classCode == 'LOP3A' || isAdmin());
+      allow list: if existing().classCode == 'LOP3A' || isAdmin();
+      allow create: if isAdmin()
+        && isValidId(assignmentId)
+        && isValidAssignment(incoming(), assignmentId)
+        && incoming().createdByUid == request.auth.uid
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isAdmin()
+        && isValidId(assignmentId)
+        && isValidAssignment(incoming(), assignmentId)
+        && incoming().assignmentId == existing().assignmentId
+        && incoming().createdByUid == existing().createdByUid
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'title', 'groupTarget', 'operations', 'tables',
+          'questionCount', 'targetSeconds', 'dueDate', 'isActive', 'updatedAt'
+        ]);
+      allow delete: if isAdmin() && isValidId(assignmentId);
+    }
+
+    // Practice sessions (no login required for students/parents; terminal-locked once confirmed)
+    match /sessions/{sessionId} {
+      allow get: if isValidId(sessionId)
+        && (existing().classCode == 'LOP3A' || isAdmin());
+      allow list: if existing().classCode == 'LOP3A' || isAdmin();
+      allow create: if isValidId(sessionId)
+        && isValidSession(incoming(), sessionId)
+        && incoming().classCode == 'LOP3A'
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time
+        && exists(/databases/$(database)/documents/students/$(incoming().studentId))
+        && (
+          isAdmin() ||
+          (
+            incoming().status == 'pending_parent'
+            && incoming().parentConfirmedBy == ''
+            && incoming().parentFluency == ''
+            && incoming().parentNote == ''
+            && !('confirmedAt' in incoming())
+          )
+        );
+      allow update: if isValidId(sessionId)
+        && isValidSession(incoming(), sessionId)
+        && incoming().sessionId == existing().sessionId
+        && incoming().studentId == existing().studentId
+        && incoming().ownerUid == existing().ownerUid
+        && incoming().classCode == existing().classCode
+        && incoming().confirmCode == existing().confirmCode
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          isAdmin() ||
+          (
+            // Action: Parent confirms recitation (Terminal Lock: pending_parent -> confirmed only)
+            existing().classCode == 'LOP3A'
+            && existing().status == 'pending_parent'
+            && incoming().status == 'confirmed'
+            && incoming().parentConfirmedBy.size() >= 2
+            && incoming().parentFluency in ['fluent', 'good', 'needs_practice']
+            && incoming().confirmedAt == request.time
+            && incoming().diff(existing()).affectedKeys().hasOnly([
+              'status', 'parentConfirmedBy', 'parentFluency', 'parentNote', 'confirmedAt', 'updatedAt'
+            ])
+          )
+        );
+      allow delete: if isAdmin() && isValidId(sessionId);
+    }
+
+    // Teacher praise & timely support messages (public class read; Teacher Admin write only)
+    match /praises/{praiseId} {
+      allow get: if isValidId(praiseId)
+        && (existing().classCode == 'LOP3A' || isAdmin());
+      allow list: if existing().classCode == 'LOP3A' || isAdmin();
+      allow create: if isAdmin()
+        && isValidId(praiseId)
+        && isValidPraise(incoming(), praiseId)
+        && incoming().teacherUid == request.auth.uid
+        && incoming().createdAt == request.time
+        && exists(/databases/$(database)/documents/students/$(incoming().studentId));
+      allow update: if false;
+      allow delete: if isAdmin() && isValidId(praiseId);
+    }
+
+    // Admin registry (Teacher Admin only)
+    match /admins/{userId} {
+      allow get: if isAdmin() && isValidId(userId);
+      allow list: if isAdmin();
+      allow create: if isAdmin()
+        && isValidId(userId)
+        && isValidAdmin(incoming(), userId)
+        && incoming().createdAt == request.time;
+      allow update: if false;
+      allow delete: if isAdmin() && isValidId(userId);
+    }
+
+    // Public class configuration (display name, active school year, current period, Parent PIN hash; Teacher Admin write only)
+    match /classSettings/{classCode} {
+      allow get: if isValidClassCode(classCode) && (classCode == 'LOP3A' || isAdmin());
+      allow list: if false;
+      allow create: if isAdmin()
+        && isValidClassCode(classCode)
+        && isValidClassSettings(incoming(), classCode)
+        && incoming().updatedAt == request.time;
+      allow update: if isAdmin()
+        && isValidClassCode(classCode)
+        && isValidClassSettings(incoming(), classCode)
+        && incoming().classCode == existing().classCode
+        && incoming().updatedAt == request.time;
+      allow delete: if isAdmin() && isValidClassCode(classCode);
+    }
+
+    // Teacher-private plaintext 4-digit Parent PIN (strictly Teacher Admin only)
+    match /teacherSettings/{classCode} {
+      allow get: if isAdmin() && isValidClassCode(classCode);
+      allow list: if false;
+      allow create: if isAdmin()
+        && isValidClassCode(classCode)
+        && isValidTeacherSettings(incoming(), classCode)
+        && incoming().updatedAt == request.time;
+      allow update: if isAdmin()
+        && isValidClassCode(classCode)
+        && isValidTeacherSettings(incoming(), classCode)
+        && incoming().classCode == existing().classCode
+        && incoming().updatedAt == request.time;
+      allow delete: if isAdmin() && isValidClassCode(classCode);
+    }
+
+    // Immutable snapshots of past competition periods (public class read for honour roll; Teacher Admin create/delete only)
+    match /periodArchives/{archiveId} {
+      allow get: if isValidId(archiveId)
+        && (existing().classCode == 'LOP3A' || isAdmin());
+      allow list: if existing().classCode == 'LOP3A' || isAdmin();
+      allow create: if isAdmin()
+        && isValidId(archiveId)
+        && isValidPeriodArchive(incoming(), archiveId)
+        && incoming().archivedByUid == request.auth.uid
+        && incoming().createdAt == request.time;
+      allow update: if false;
+      allow delete: if isAdmin() && isValidId(archiveId);
+    }
+  }
+}

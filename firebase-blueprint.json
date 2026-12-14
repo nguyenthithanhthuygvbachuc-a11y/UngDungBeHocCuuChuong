@@ -1,0 +1,667 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Private user account profile storing role and family settings. Strictly accessible only by owner or admin.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "displayName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 100
+        },
+        "role": {
+          "type": "string",
+          "enum": ["student", "teacher"]
+        },
+        "studentId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "studentName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "groupName": {
+          "type": "string",
+          "enum": ["Tổ 1", "Tổ 2", "Tổ 3", "Tổ 4"]
+        },
+        "parentName": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 80
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "uid",
+        "displayName",
+        "role",
+        "studentId",
+        "studentName",
+        "groupName",
+        "parentName",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "StudentSummary": {
+      "title": "StudentSummary",
+      "description": "Public class leaderboard and Medal Ledger (Sổ huy chương) record for a Grade 3 student. Contains zero PII.",
+      "type": "object",
+      "properties": {
+        "studentId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "ownerUid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "classCode": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 20,
+          "pattern": "^[A-Z0-9_\\-]+$"
+        },
+        "schoolYear": {
+          "type": "string",
+          "minLength": 4,
+          "maxLength": 20,
+          "pattern": "^[0-9\\-]+$",
+          "description": "Academic school year such as 2026-2027"
+        },
+        "studentName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "groupName": {
+          "type": "string",
+          "enum": ["Tổ 1", "Tổ 2", "Tổ 3", "Tổ 4"]
+        },
+        "avatarColor": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 32
+        },
+        "totalStars": {
+          "type": "number"
+        },
+        "confirmedSessions": {
+          "type": "number"
+        },
+        "pendingSessions": {
+          "type": "number"
+        },
+        "bronzeCount": {
+          "type": "number"
+        },
+        "silverCount": {
+          "type": "number"
+        },
+        "goldCount": {
+          "type": "number"
+        },
+        "diamondCount": {
+          "type": "number"
+        },
+        "avgAccuracy": {
+          "type": "number"
+        },
+        "avgDurationSec": {
+          "type": "number"
+        },
+        "weakTables": {
+          "type": "array",
+          "description": "Bounded list (max 16) of table keys like mul-7 or div-8 where student needs practice"
+        },
+        "lastPracticeDate": {
+          "type": "string",
+          "maxLength": 32
+        },
+        "teacherNote": {
+          "type": "string",
+          "maxLength": 300
+        },
+        "rewardCount": {
+          "type": "number"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "studentId",
+        "ownerUid",
+        "classCode",
+        "studentName",
+        "groupName",
+        "avatarColor",
+        "totalStars",
+        "confirmedSessions",
+        "pendingSessions",
+        "bronzeCount",
+        "silverCount",
+        "goldCount",
+        "diamondCount",
+        "avgAccuracy",
+        "avgDurationSec",
+        "weakTables",
+        "lastPracticeDate",
+        "teacherNote",
+        "rewardCount",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "DailyAssignment": {
+      "title": "DailyAssignment",
+      "description": "Short 3-5 minute daily multiplication/division task sent by teacher to class/group via Zalo.",
+      "type": "object",
+      "properties": {
+        "assignmentId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "classCode": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 20,
+          "pattern": "^[A-Z0-9_\\-]+$"
+        },
+        "title": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 120
+        },
+        "groupTarget": {
+          "type": "string",
+          "enum": ["Cả lớp", "Tổ 1", "Tổ 2", "Tổ 3", "Tổ 4"]
+        },
+        "operations": {
+          "type": "array",
+          "description": "Bounded list (1-2) of 'mul' and/or 'div'"
+        },
+        "tables": {
+          "type": "array",
+          "description": "Bounded list (1-8) of integers from 2 to 9"
+        },
+        "questionCount": {
+          "type": "number"
+        },
+        "targetSeconds": {
+          "type": "number"
+        },
+        "dueDate": {
+          "type": "string",
+          "maxLength": 32
+        },
+        "createdByUid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "isActive": {
+          "type": "boolean"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "assignmentId",
+        "classCode",
+        "title",
+        "groupTarget",
+        "operations",
+        "tables",
+        "questionCount",
+        "targetSeconds",
+        "dueDate",
+        "createdByUid",
+        "isActive",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "PracticeSession": {
+      "title": "PracticeSession",
+      "description": "Individual practice attempt awaiting parent recitation confirmation before becoming official.",
+      "type": "object",
+      "properties": {
+        "sessionId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "studentId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "ownerUid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "classCode": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 20,
+          "pattern": "^[A-Z0-9_\\-]+$"
+        },
+        "studentName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "groupName": {
+          "type": "string",
+          "enum": ["Tổ 1", "Tổ 2", "Tổ 3", "Tổ 4"]
+        },
+        "assignmentId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "assignmentTitle": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "tablesPracticed": {
+          "type": "array",
+          "description": "Bounded list (1-16) of keys such as mul-6, div-7"
+        },
+        "totalQuestions": {
+          "type": "number"
+        },
+        "correctAnswers": {
+          "type": "number"
+        },
+        "accuracy": {
+          "type": "number"
+        },
+        "starsEarned": {
+          "type": "number"
+        },
+        "durationSeconds": {
+          "type": "number"
+        },
+        "medalTier": {
+          "type": "string",
+          "enum": ["none", "bronze", "silver", "gold", "diamond"]
+        },
+        "status": {
+          "type": "string",
+          "enum": ["pending_parent", "confirmed"]
+        },
+        "confirmCode": {
+          "type": "string",
+          "minLength": 6,
+          "maxLength": 12,
+          "pattern": "^[A-Z0-9]+$"
+        },
+        "parentConfirmedBy": {
+          "type": "string",
+          "maxLength": 80
+        },
+        "parentFluency": {
+          "type": "string",
+          "enum": ["", "fluent", "good", "needs_practice"]
+        },
+        "parentNote": {
+          "type": "string",
+          "maxLength": 300
+        },
+        "weakFacts": {
+          "type": "array",
+          "description": "Bounded list (0-12) of missed math expressions"
+        },
+        "confirmedAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "sessionId",
+        "studentId",
+        "ownerUid",
+        "classCode",
+        "studentName",
+        "groupName",
+        "assignmentId",
+        "assignmentTitle",
+        "tablesPracticed",
+        "totalQuestions",
+        "correctAnswers",
+        "accuracy",
+        "starsEarned",
+        "durationSeconds",
+        "medalTier",
+        "status",
+        "confirmCode",
+        "parentConfirmedBy",
+        "parentFluency",
+        "parentNote",
+        "weakFacts",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "TeacherPraise": {
+      "title": "TeacherPraise",
+      "description": "Encouragement or reward badge issued by teacher to a student in the Medal Ledger.",
+      "type": "object",
+      "properties": {
+        "praiseId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "studentId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "studentOwnerUid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "classCode": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 20,
+          "pattern": "^[A-Z0-9_\\-]+$"
+        },
+        "teacherUid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "teacherName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "badgeType": {
+          "type": "string",
+          "enum": ["star_effort", "fast_progress", "needs_support", "champion"]
+        },
+        "message": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 300
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "praiseId",
+        "studentId",
+        "studentOwnerUid",
+        "classCode",
+        "teacherUid",
+        "teacherName",
+        "badgeType",
+        "message",
+        "createdAt"
+      ]
+    },
+    "AdminRegistry": {
+      "title": "AdminRegistry",
+      "description": "Registry of teacher admin UIDs.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["uid", "createdAt"]
+    },
+    "ClassSettings": {
+      "title": "ClassSettings",
+      "description": "Public class configuration storing display name, active school year, current competition period name, and Parent PIN SHA-256 hash.",
+      "type": "object",
+      "properties": {
+        "classCode": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 20,
+          "pattern": "^[A-Z0-9_\\-]+$"
+        },
+        "classDisplayName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 40
+        },
+        "classNamesByYear": {
+          "type": "object",
+          "description": "Bounded map (max 30 entries) mapping school year (e.g. 2026-2027) to class display name (e.g. Lớp 3B)."
+        },
+        "activeSchoolYear": {
+          "type": "string",
+          "minLength": 4,
+          "maxLength": 20,
+          "pattern": "^[0-9\\-]+$"
+        },
+        "currentPeriodName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 60
+        },
+        "parentPinEnabled": {
+          "type": "boolean"
+        },
+        "parentPinHash": {
+          "type": "string",
+          "minLength": 64,
+          "maxLength": 64,
+          "pattern": "^[a-f0-9]+$"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["classCode", "parentPinEnabled", "parentPinHash", "updatedAt"]
+    },
+    "TeacherSettings": {
+      "title": "TeacherSettings",
+      "description": "Teacher-private settings storing the plaintext 4-digit Parent PIN so the teacher can view, edit, and copy it to the Zalo parent group.",
+      "type": "object",
+      "properties": {
+        "classCode": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 20,
+          "pattern": "^[A-Z0-9_\\-]+$"
+        },
+        "parentPin": {
+          "type": "string",
+          "minLength": 4,
+          "maxLength": 4,
+          "pattern": "^[0-9]{4}$"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["classCode", "parentPin", "updatedAt"]
+    },
+    "PeriodArchive": {
+      "title": "PeriodArchive",
+      "description": "Immutable snapshot of a completed competition period (month/phase/semester) saved before resetting leaderboard scores.",
+      "type": "object",
+      "properties": {
+        "archiveId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "classCode": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 20,
+          "pattern": "^[A-Z0-9_\\-]+$"
+        },
+        "classDisplayName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 40
+        },
+        "schoolYear": {
+          "type": "string",
+          "minLength": 4,
+          "maxLength": 20,
+          "pattern": "^[0-9\\-]+$"
+        },
+        "periodName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 60
+        },
+        "totalStudents": {
+          "type": "number"
+        },
+        "totalConfirmedSessions": {
+          "type": "number"
+        },
+        "totalMedals": {
+          "type": "number"
+        },
+        "totalStars": {
+          "type": "number"
+        },
+        "standings": {
+          "type": "array",
+          "description": "Bounded snapshot list (max 80) of ranked student summaries for this period"
+        },
+        "archivedByUid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "archiveId",
+        "classCode",
+        "classDisplayName",
+        "schoolYear",
+        "periodName",
+        "totalStudents",
+        "totalConfirmedSessions",
+        "totalMedals",
+        "totalStars",
+        "standings",
+        "archivedByUid",
+        "createdAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "Private user account profile document isolated per user."
+    },
+    "/students/{studentId}": {
+      "schema": { "$ref": "#/entities/StudentSummary" },
+      "description": "Class leaderboard and electronic Medal Ledger summary documents (no PII)."
+    },
+    "/assignments/{assignmentId}": {
+      "schema": { "$ref": "#/entities/DailyAssignment" },
+      "description": "Teacher-published daily 3-5 minute practice tasks shared via Zalo."
+    },
+    "/sessions/{sessionId}": {
+      "schema": { "$ref": "#/entities/PracticeSession" },
+      "description": "Practice session attempts with parent confirmation workflow and terminal locking."
+    },
+    "/praises/{praiseId}": {
+      "schema": { "$ref": "#/entities/TeacherPraise" },
+      "description": "Teacher praise and support notifications sent to students."
+    },
+    "/admins/{userId}": {
+      "schema": { "$ref": "#/entities/AdminRegistry" },
+      "description": "Teacher administrator registry."
+    },
+    "/classSettings/{classCode}": {
+      "schema": { "$ref": "#/entities/ClassSettings" },
+      "description": "Public class name, active school year, current period name, and Parent PIN hash."
+    },
+    "/teacherSettings/{classCode}": {
+      "schema": { "$ref": "#/entities/TeacherSettings" },
+      "description": "Strictly teacher-only private settings storing the 4-digit Parent PIN."
+    },
+    "/periodArchives/{archiveId}": {
+      "schema": { "$ref": "#/entities/PeriodArchive" },
+      "description": "Immutable snapshots of past competition periods (month/phase/semester) for year-end review."
+    }
+  }
+}
